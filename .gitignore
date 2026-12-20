@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.env
+*.sqlite3
+instance/
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# ML / data
+*.pt
+*.pth
+*.onnx
+*.h5
+ml/data/
+evaluation/data/
+backend/uploads/
+backend/static/uploads/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
