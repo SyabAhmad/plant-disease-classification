@@ -433,3 +433,267 @@ implemented, and screenshots attached to the PR.
 - [ ] No layout shift on load (skeletons match final layout)
 - [ ] TypeScript strict, no `any`
 - [ ] Component has a Vitest test for its main interaction
+
+---
+
+## 14. Microcopy deck
+
+Keep all copy in `src/lib/copy.ts` (single file, easy to review and translate).
+
+### Global
+
+| Key | Text |
+|---|---|
+| `app.name` | LeafSense |
+| `app.tagline` | Diagnose plant diseases from a single leaf photo. |
+| `nav.chat` | Chat |
+| `nav.history` | History |
+| `nav.guide` | Plant guide |
+| `nav.settings` | Settings |
+| `common.retry` | Try again |
+| `common.cancel` | Cancel |
+| `common.save` | Save changes |
+| `common.delete` | Delete |
+| `common.loading` | Loading… |
+
+### Auth
+
+- Login title: **Welcome back** · subtitle: "Sign in to continue diagnosing."
+- Register title: **Create your account** · subtitle: "Start helping your plants in minutes."
+- Errors: "That email or password doesn't look right." · "Email already in use."
+  · "Password must be at least 8 characters."
+- Button: **Sign in** / **Create account**
+
+### Chat
+
+- Empty title: **What's wrong with your plant?**
+- Empty subtitle: "Drop a leaf photo or describe the symptoms."
+- Dropzone: **Drop a leaf photo here** · "or click to browse · JPG, PNG, WEBP up to 10 MB"
+- Composer placeholder: "Ask about your plant…"
+- Typing: "LeafSense is thinking…"
+- Suggestions: "My tomato leaves have brown spots" · "Why are my leaves yellow?"
+- Follow-up chips: "How do I treat it?" · "Is it contagious?" · "Prevention tips?"
+
+### Diagnosis card
+
+- Confidence label: **Confidence**
+- Alternatives label: **Other possibilities**
+- Actions: **View full details** · **Why this result?** · **Ask a follow-up**
+- Feedback: "Was this helpful?" 👍 👎 (thanks toast: "Thanks — this helps us improve.")
+- Disclaimer: "AI diagnosis can be wrong. For severe cases, consult an agricultural expert."
+
+### Errors & toasts
+
+| Situation | Copy |
+|---|---|
+| Upload too large | "That image is over 10 MB. Try a smaller one." |
+| Wrong type | "Please upload a JPG, PNG or WEBP image." |
+| Classification failed | "I couldn't analyze that image. Try again in a moment." |
+| Offline | "You're offline. Cached results are still available." |
+| Rate limited | "Too many requests. Try again in a few seconds." |
+| Session expired | "Please sign in again." |
+| Saved | "Saved." |
+| Deleted | "Deleted from history." |
+
+---
+
+## 15. Mock data fixtures (for MSW)
+
+`src/types/api.ts`:
+
+```ts
+export type Severity = "none" | "low" | "moderate" | "high";
+
+export type User = {
+  id: number; name: string; email: string;
+  role: "user" | "admin"; createdAt: string;
+};
+
+export type Disease = {
+  id: number; label: string; crop: string; name: string;
+  causeType: "healthy" | "fungal" | "bacterial" | "viral";
+  symptoms: string; treatment: string; prevention: string;
+  severity: Severity;
+};
+
+export type TopK = { label: string; name: string; confidence: number };
+
+export type Prediction = {
+  id: number; imagePath: string; heatmapPath?: string;
+  disease: Disease | null; confidence: number; topK: TopK[];
+  provider: string; createdAt: string;
+};
+
+export type Message = {
+  id: number; sessionId: number;
+  role: "user" | "assistant";
+  content: string;
+  imagePath?: string;
+  prediction?: Prediction;
+  status?: "sending" | "sent" | "failed";
+  createdAt: string;
+};
+
+export type Session = {
+  id: number; title: string; createdAt: string; updatedAt: string;
+};
+```
+
+`src/mocks/fixtures.ts` (trimmed):
+
+```ts
+export const diseaseEarlyBlight: Disease = {
+  id: 1, label: "Tomato___Early_blight", crop: "Tomato",
+  name: "Early blight", causeType: "fungal",
+  symptoms: "Brown concentric spots on older leaves, yellow halos.",
+  treatment: "Remove affected leaves, apply copper fungicide, improve airflow.",
+  prevention: "Rotate crops, water at the base, mulch to avoid soil splash.",
+  severity: "moderate",
+};
+
+export const predictionSample: Prediction = {
+  id: 101, imagePath: "/uploads/demo-tomato.jpg",
+  heatmapPath: "/uploads/demo-tomato-cam.png",
+  disease: diseaseEarlyBlight, confidence: 0.94,
+  topK: [
+    { label: "Tomato___Early_blight", name: "Early blight", confidence: 0.94 },
+    { label: "Tomato___Septoria_leaf_spot", name: "Septoria leaf spot", confidence: 0.04 },
+    { label: "Tomato___healthy", name: "Healthy", confidence: 0.02 },
+  ],
+  provider: "plant-api", createdAt: "2026-11-12T10:30:00Z",
+};
+```
+
+MSW handlers to implement first: `POST /api/auth/login`, `GET /api/chat/sessions`,
+`GET /api/chat/sessions/:id/messages`, `POST /api/predict`,
+`GET /api/history`, `GET /api/diseases`. Use `delay(400)` to feel realistic.
+
+---
+
+## 16. QA matrix (acceptance criteria per page)
+
+| Area | Checks |
+|---|---|
+| Auth | valid/invalid submit, inline errors, password toggle, loading state, redirect to `?next=` |
+| Chat | send text, send image, drag & drop, paste, remove attachment, optimistic bubble, retry on failure, session created, title from first message, scroll-to-bottom on new message |
+| Diagnosis card | bars animate, severity colors, heatmap toggle hidden without heatmap, opacity slider, follow-up chips prefill composer, feedback toast |
+| History | search debounce, filter chips update URL, infinite scroll stops at end, open detail, delete with confirm, empty state |
+| Guide | search, filters combine, detail sections, "Ask in chat" prefills composer |
+| Settings | edit profile, password change validation, theme persists after reload, destructive confirm |
+| Global | 401 redirect, offline banner, toasts, skeletons, keyboard-only pass, 375px layout, reduced motion, screen reader labels |
+
+Manual test browsers: Chrome, Edge, Firefox; mobile emulation 375×667.
+
+---
+
+## 17. Performance budget
+
+- Route-level code splitting; chat page loads first.
+- Images: lazy `loading="lazy"`, thumbnail max 320px, uploads compressed client-side to ≤ 1600px longest edge (canvas) before send.
+- Initial JS ≤ 250 KB gzipped (excluding fonts).
+- Lighthouse targets: Performance ≥ 90, Accessibility ≥ 95 on the deployed app.
+- No layout shift: every skeleton matches its final layout.
+
+---
+
+## 18. Design references (mood)
+
+For visual direction, borrow from: **ChatGPT / Claude** (chat rhythm & composer),
+**Plant.id** (diagnosis trust signals), **Linear** (clean sidebar + spacing),
+**Notion** (guide content typography). Avoid: neon gradients, glassmorphism
+everywhere, emoji as icons.
+
+Figma structure (if the team uses it): `01 Tokens` · `02 Components` · `03 Pages`
+· `04 Prototype` · `05 Handoff notes`.
+
+---
+
+## 19. Sprint board (ready to paste into GitHub Issues)
+
+| # | Ticket | Labels | Est. |
+|---|---|---|---|
+| 1 | Setup Vite + TS + Tailwind + shadcn + router + AppShell | setup | 1d |
+| 2 | Design tokens in `tailwind.config.ts` + dark mode | setup | 0.5d |
+| 3 | MSW fixtures & handlers for all endpoints | infra | 1d |
+| 4 | Auth pages + validation | frontend | 1.5d |
+| 5 | Chat window: bubbles, list, autoscroll | frontend | 1.5d |
+| 6 | Composer: text, attach, drag & drop, paste | frontend | 1.5d |
+| 7 | Diagnosis card + confidence bars | frontend | 1.5d |
+| 8 | Heatmap viewer + rationale panel | frontend | 1d |
+| 9 | Session list + mobile sheet | frontend | 1d |
+| 10 | History list + filters + infinite scroll | frontend | 1.5d |
+| 11 | History detail + delete | frontend | 1d |
+| 12 | Guide grid + filters | frontend | 1d |
+| 13 | Guide detail + "Ask in chat" | frontend | 1d |
+| 14 | Settings tabs | frontend | 1d |
+| 15 | Empty / error / offline states sweep | polish | 1d |
+| 16 | Accessibility pass (axe + keyboard) | polish | 1d |
+| 17 | Vitest component tests | test | 1d |
+| 18 | Lighthouse + bundle check | polish | 0.5d |
+
+Suggested split: Dev A → 1–2 (shared first), then 4, 10, 11, 12, 13, 14, 16.
+Dev B → 3, 5, 6, 7, 8, 9, 15, 17, 18. Pair on 1–3 before splitting.
+
+---
+
+## 20. Page-by-page walkthrough (plain language)
+
+A quick, human-readable tour of every screen. Useful for onboarding a new
+teammate or writing the report's UI chapter.
+
+### 20.1 Login / Register (`/login`, `/register`)
+The front door. Left side is a brand panel (logo, tagline, leaf illustration);
+right side is the form.
+- Email + password (show/hide eye), plus name on register.
+- Inline validation on blur, e.g. "Password must be at least 8 characters".
+- Submit button shows a spinner and is disabled while pending.
+- Success redirects to Chat (or to `?next=` if the user was sent here from a
+  protected page).
+
+### 20.2 Chat (`/chat`, `/chat/:sessionId`) — the main page
+The heart of the app, laid out like a messaging app.
+- **Empty state**: "What's wrong with your plant?", a dashed dropzone for a
+  leaf photo, and clickable example questions.
+- **Messages**: the user's text/images on the right, the assistant on the left.
+  The assistant replies with text or a **Diagnosis Card**.
+- **Diagnosis Card**: leaf image (heatmap toggle when available), crop +
+  disease name, severity badge, top-3 confidence bars, short explanation,
+  treatment summary, "View full details" / "Why this result?", follow-up chips
+  and 👍/👎 feedback.
+- **Composer**: auto-growing text box, attach button, drag & drop and paste,
+  image chip with progress + remove, send disabled while empty or pending.
+- Each conversation is a **session**: the first message creates it and the
+  title comes from its first 40 characters. Desktop shows a session column,
+  mobile a slide-up sheet.
+
+### 20.3 History (`/history`)
+The archive of every diagnosis.
+- Debounced search + crop/date filter chips, kept in the URL (bookmarkable).
+- Card per entry: thumbnail, "Tomato · Early blight", confidence chip, date.
+- Infinite scroll, 20 per page, skeleton at the bottom.
+- Empty state: illustration + "Start a diagnosis" button.
+
+### 20.4 History detail (`/history/:predictionId`)
+One past diagnosis, opened full size: large image with heatmap, the complete
+diagnosis card, the original explanation, a link to its chat session, and a
+Delete button behind a confirm dialog.
+
+### 20.5 Plant Guide (`/guide`)
+An encyclopedia of diseases, independent of any diagnosis.
+- Search + filter chips (crop, cause type, severity).
+- Grid cards: image, crop tag, disease name, severity dot, one-line symptom.
+
+### 20.6 Disease detail (`/guide/:diseaseId`)
+The full article for one disease: hero image, sticky TOC (Overview / Symptoms /
+Treatment / Prevention), treatment as numbered steps, and an "Ask in chat"
+button that jumps to Chat with the composer pre-filled.
+
+### 20.7 Settings (`/settings`)
+Four tabs: **Profile** (name, email), **Security** (password), **Appearance**
+(theme, language), **Data** (clear history, export). Destructive actions need a
+typed confirmation.
+
+### 20.8 Shared shell
+Every page lives in the same frame: sidebar (desktop) / bottom tabs (mobile),
+top bar with breadcrumb, theme toggle and avatar. Every page covers the three
+standard states: **loading** (skeleton), **empty**, **error** (with retry).
