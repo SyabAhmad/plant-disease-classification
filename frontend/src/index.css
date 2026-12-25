@@ -1,0 +1,132 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+	font-size: 17px;
+	font-family: "DM Sans", Inter, ui-sans-serif, system-ui, sans-serif;
+	color-scheme: light;
+	--color-primary: 36 91 69;
+	--color-primary-hover: 27 72 55;
+	--color-accent: 190 216 143;
+	--color-background: 246 248 244;
+	--color-surface: 255 255 255;
+	--color-surface-muted: 239 243 237;
+	--color-ink: 31 45 38;
+	--color-ink-muted: 111 126 116;
+	--color-border: 225 232 224;
+	--color-success: 37 118 79;
+	--color-warning: 178 112 34;
+	--color-danger: 181 76 68;
+	--color-info: 66 112 155;
+}
+
+:root[data-theme="dark"] {
+	color-scheme: dark;
+	--color-primary: 113 184 142;
+	--color-primary-hover: 139 201 163;
+	--color-accent: 190 216 143;
+	--color-background: 17 29 24;
+	--color-surface: 25 40 33;
+	--color-surface-muted: 33 51 42;
+	--color-ink: 237 243 238;
+	--color-ink-muted: 159 177 165;
+	--color-border: 49 69 57;
+	--color-success: 105 190 139;
+	--color-warning: 231 177 91;
+	--color-danger: 239 128 117;
+	--color-info: 125 174 218;
+}
+
+@layer base {
+	* {
+		@apply border-border;
+	}
+
+	body {
+		@apply m-0 min-h-screen bg-background text-ink antialiased;
+		font-feature-settings: "ss01" on, "cv11" on;
+	}
+
+	button,
+	input,
+	textarea,
+	select {
+		font: inherit;
+	}
+
+	button,
+	a {
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	::selection {
+		@apply bg-primary/20 text-ink;
+	}
+}
+
+@layer components {
+	.surface-card {
+		@apply rounded-2xl border border-border bg-surface shadow-[0_8px_30px_rgba(27,54,38,0.045)];
+	}
+
+	.eyebrow {
+		@apply text-[11px] font-bold uppercase tracking-[0.16em] text-primary;
+	}
+
+	.page-heading {
+		@apply font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl;
+	}
+
+	.field-control {
+		@apply w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-ink outline-none transition placeholder:text-ink-muted/70 focus:border-primary focus:ring-4 focus:ring-primary/10;
+	}
+}
+
+@layer utilities {
+	[class~="text-[9px]"] {
+		font-size: 0.6875rem;
+		line-height: 1.35;
+	}
+
+	[class~="text-[10px]"] {
+		font-size: 0.75rem;
+		line-height: 1.35;
+	}
+
+	[class~="text-[11px]"] {
+		font-size: 0.8125rem;
+		line-height: 1.4;
+	}
+
+	[class~="text-[12px]"] {
+		font-size: 0.875rem;
+		line-height: 1.4;
+	}
+
+	[class~="text-[13px]"] {
+		font-size: 0.9375rem;
+		line-height: 1.4;
+	}
+}
+
+.soft-grid {
+	background-image: linear-gradient(rgba(67, 102, 79, 0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(67, 102, 79, 0.045) 1px, transparent 1px);
+	background-size: 32px 32px;
+}
+
+.leaf-glow {
+	background: radial-gradient(ellipse at 70% 22%, rgba(190, 216, 143, 0.22), transparent 40%), radial-gradient(ellipse at 12% 90%, rgba(36, 91, 69, 0.1), transparent 42%);
+}
+
+::-webkit-scrollbar {
+	width: 8px;
+	height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+	border: 2px solid transparent;
+	border-radius: 999px;
+	background: rgba(111, 126, 116, 0.32);
+	background-clip: padding-box;
+}
